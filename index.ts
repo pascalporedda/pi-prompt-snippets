@@ -18,26 +18,35 @@
  * - Toggles reset to all-off after each send and at session start.
  */
 
-import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
-import { Key, matchesKey, truncateToWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import { CONFIG_FILENAME, checkSnippetSource, resolveSnippetSource, type SnippetSource } from "./config.ts";
+import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+	type ExtensionAPI,
+	type ExtensionContext,
+	getAgentDir,
+} from '@earendil-works/pi-coding-agent';
+import { Key, matchesKey, truncateToWidth, wrapTextWithAnsi } from '@earendil-works/pi-tui';
+import {
+	CONFIG_FILENAME,
+	checkSnippetSource,
+	resolveSnippetSource,
+	type SnippetSource,
+} from './config.ts';
 
 interface Snippet {
 	/** Filename, e.g. "concise.md" */
 	id: string;
 	name: string;
 	description: string;
-	placement: "prepend" | "append";
+	placement: 'prepend' | 'append';
 	order: number;
 	body: string;
 }
 
 const extensionDir = dirname(fileURLToPath(import.meta.url));
-const bundledSnippetsDir = join(extensionDir, "snippets");
-const WIDGET_ID = "prompt-snippets";
+const bundledSnippetsDir = join(extensionDir, 'snippets');
+const WIDGET_ID = 'prompt-snippets';
 
 function parseSnippet(filename: string, raw: string): Snippet | null {
 	const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
@@ -46,18 +55,18 @@ function parseSnippet(filename: string, raw: string): Snippet | null {
 	const meta: Record<string, string> = {};
 	for (const line of match[1].split(/\r?\n/)) {
 		const kv = line.match(/^([A-Za-z][\w-]*)\s*:\s*(.*)$/);
-		if (kv) meta[kv[1].toLowerCase()] = kv[2].trim().replace(/^["']|["']$/g, "");
+		if (kv) meta[kv[1].toLowerCase()] = kv[2].trim().replace(/^["']|["']$/g, '');
 	}
 
 	const body = match[2].trim();
 	if (!body) return null;
 
-	const parsedOrder = Number.parseInt(meta.order ?? "", 10);
+	const parsedOrder = Number.parseInt(meta.order ?? '', 10);
 	return {
 		id: filename,
-		name: meta.name || filename.replace(/\.md$/i, ""),
-		description: meta.description ?? "",
-		placement: meta.placement === "prepend" ? "prepend" : "append",
+		name: meta.name || filename.replace(/\.md$/i, ''),
+		description: meta.description ?? '',
+		placement: meta.placement === 'prepend' ? 'prepend' : 'append',
 		order: Number.isFinite(parsedOrder) ? parsedOrder : 9999,
 		body,
 	};
@@ -68,9 +77,9 @@ function loadSnippets(snippetsDir: string): Snippet[] {
 	if (!existsSync(snippetsDir)) return [];
 	const snippets: Snippet[] = [];
 	for (const file of readdirSync(snippetsDir)) {
-		if (!file.toLowerCase().endsWith(".md")) continue;
+		if (!file.toLowerCase().endsWith('.md')) continue;
 		try {
-			const snippet = parseSnippet(file, readFileSync(join(snippetsDir, file), "utf8"));
+			const snippet = parseSnippet(file, readFileSync(join(snippetsDir, file), 'utf8'));
 			if (snippet) snippets.push(snippet);
 		} catch {
 			// Skip unreadable files
@@ -78,8 +87,8 @@ function loadSnippets(snippetsDir: string): Snippet[] {
 	}
 	const byOrder = (a: Snippet, b: Snippet) => a.order - b.order || a.name.localeCompare(b.name);
 	return [
-		...snippets.filter((s) => s.placement === "prepend").sort(byOrder),
-		...snippets.filter((s) => s.placement === "append").sort(byOrder),
+		...snippets.filter((s) => s.placement === 'prepend').sort(byOrder),
+		...snippets.filter((s) => s.placement === 'append').sort(byOrder),
 	];
 }
 
@@ -89,19 +98,23 @@ export default function (pi: ExtensionAPI) {
 	// Ids of currently toggled snippets. Resets to empty after each send and at session start.
 	let enabled = new Set<string>();
 	// Snippet directory for this session. Resolved from the config file at session start.
-	let source: SnippetSource = { kind: "bundled", dir: bundledSnippetsDir };
+	let source: SnippetSource = { kind: 'bundled', dir: bundledSnippetsDir };
 
 	/** Current snippets on disk, or an explanation of why the configured source is unusable. */
-	function readSnippets(): { ok: true; dir: string; snippets: Snippet[] } | { ok: false; error: string } {
+	function readSnippets():
+		| { ok: true; dir: string; snippets: Snippet[] }
+		| { ok: false; error: string } {
 		const checked = checkSnippetSource(source);
-		return checked.ok ? { ok: true, dir: checked.dir, snippets: loadSnippets(checked.dir) } : checked;
+		return checked.ok
+			? { ok: true, dir: checked.dir, snippets: loadSnippets(checked.dir) }
+			: checked;
 	}
 
 	function updateWidget(ctx: ExtensionContext) {
-		if (!ctx.hasUI || ctx.mode !== "tui") return;
+		if (!ctx.hasUI || ctx.mode !== 'tui') return;
 		const active = snippets.filter((s) => enabled.has(s.id));
-		const prepends = active.filter((s) => s.placement === "prepend");
-		const appends = active.filter((s) => s.placement === "append");
+		const prepends = active.filter((s) => s.placement === 'prepend');
+		const appends = active.filter((s) => s.placement === 'append');
 
 		if (prepends.length === 0 && appends.length === 0) {
 			ctx.ui.setWidget(WIDGET_ID, undefined);
@@ -111,17 +124,17 @@ export default function (pi: ExtensionAPI) {
 		const theme = ctx.ui.theme;
 		const lines: string[] = [];
 		if (prepends.length > 0) {
-			lines.push(theme.fg("accent", `↑ prepend: ${prepends.map((s) => s.name).join(" · ")}`));
+			lines.push(theme.fg('accent', `↑ prepend: ${prepends.map((s) => s.name).join(' · ')}`));
 		}
 		if (appends.length > 0) {
-			lines.push(theme.fg("warning", `↓ append: ${appends.map((s) => s.name).join(" · ")}`));
+			lines.push(theme.fg('warning', `↓ append: ${appends.map((s) => s.name).join(' · ')}`));
 		}
 		ctx.ui.setWidget(WIDGET_ID, lines);
 	}
 
 	async function openMenu(ctx: ExtensionContext) {
-		if (ctx.mode !== "tui") {
-			ctx.ui.notify("Snippet menu requires interactive mode", "warning");
+		if (ctx.mode !== 'tui') {
+			ctx.ui.notify('Snippet menu requires interactive mode', 'warning');
 			return;
 		}
 
@@ -129,7 +142,7 @@ export default function (pi: ExtensionAPI) {
 		if (!loaded.ok) {
 			snippets = [];
 			enabled = new Set();
-			ctx.ui.notify(loaded.error, "error");
+			ctx.ui.notify(loaded.error, 'error');
 			updateWidget(ctx);
 			return;
 		}
@@ -138,7 +151,7 @@ export default function (pi: ExtensionAPI) {
 		enabled = new Set([...enabled].filter((id) => snippets.some((s) => s.id === id)));
 
 		if (snippets.length === 0) {
-			ctx.ui.notify(`No snippets found in ${loaded.dir}`, "warning");
+			ctx.ui.notify(`No snippets found in ${loaded.dir}`, 'warning');
 			updateWidget(ctx);
 			return;
 		}
@@ -147,39 +160,57 @@ export default function (pi: ExtensionAPI) {
 		const working = new Set(enabled);
 
 		const confirmed = await ctx.ui.custom<boolean>((tui, theme, _keybindings, done) => {
-			const prepends = snippets.filter((s) => s.placement === "prepend");
-			const appends = snippets.filter((s) => s.placement === "append");
+			const prepends = snippets.filter((s) => s.placement === 'prepend');
+			const appends = snippets.filter((s) => s.placement === 'append');
 			const items = [...prepends, ...appends];
 
-			let mode: "list" | "preview" = "list";
+			let mode: 'list' | 'preview' = 'list';
 			let cursor = 0;
 			let listScroll = 0;
 			let previewScroll = 0;
 
 			const itemRow = (snippet: Snippet, idx: number, width: number): string => {
-				const pointer = idx === cursor ? theme.fg("accent", "> ") : "  ";
-				const checkbox = working.has(snippet.id) ? theme.fg("success", "[x]") : theme.fg("dim", "[ ]");
-				const desc = snippet.description ? theme.fg("dim", ` — ${snippet.description}`) : "";
+				const pointer = idx === cursor ? theme.fg('accent', '> ') : '  ';
+				const checkbox = working.has(snippet.id)
+					? theme.fg('success', '[x]')
+					: theme.fg('dim', '[ ]');
+				const desc = snippet.description ? theme.fg('dim', ` — ${snippet.description}`) : '';
 				return truncateToWidth(`${pointer}${checkbox} ${theme.bold(snippet.name)}${desc}`, width);
 			};
 
 			/** List rows with the item index each row corresponds to (null for headers/blanks). */
 			const buildListRows = (width: number): { text: string; itemIndex: number | null }[] => {
 				const rows: { text: string; itemIndex: number | null }[] = [];
-				rows.push({ text: theme.fg("dim", "↑ PREPEND — added before your message"), itemIndex: null });
+				rows.push({
+					text: theme.fg('dim', '↑ PREPEND — added before your message'),
+					itemIndex: null,
+				});
 				prepends.forEach((s, i) => rows.push({ text: itemRow(s, i, width), itemIndex: i }));
-				rows.push({ text: "", itemIndex: null });
-				rows.push({ text: theme.fg("dim", "↓ APPEND — added after your message"), itemIndex: null });
-				appends.forEach((s, i) => rows.push({ text: itemRow(s, prepends.length + i, width), itemIndex: prepends.length + i }));
+				rows.push({ text: '', itemIndex: null });
+				rows.push({
+					text: theme.fg('dim', '↓ APPEND — added after your message'),
+					itemIndex: null,
+				});
+				appends.forEach((s, i) =>
+					rows.push({
+						text: itemRow(s, prepends.length + i, width),
+						itemIndex: prepends.length + i,
+					}),
+				);
 				return rows;
 			};
 
 			const buildPreviewRows = (snippet: Snippet, width: number): string[] => {
 				const rows: string[] = [];
 				rows.push(truncateToWidth(theme.bold(snippet.name), width));
-				rows.push(truncateToWidth(theme.fg("dim", `${snippet.placement} · order ${snippet.order} · ${snippet.id}`), width));
-				rows.push(theme.fg("dim", "─".repeat(Math.min(width, 40))));
-				for (const line of snippet.body.split("\n")) {
+				rows.push(
+					truncateToWidth(
+						theme.fg('dim', `${snippet.placement} · order ${snippet.order} · ${snippet.id}`),
+						width,
+					),
+				);
+				rows.push(theme.fg('dim', '─'.repeat(Math.min(width, 40))));
+				for (const line of snippet.body.split('\n')) {
 					for (const wrapped of wrapTextWithAnsi(line, width)) {
 						rows.push(truncateToWidth(wrapped, width));
 					}
@@ -215,9 +246,9 @@ export default function (pi: ExtensionAPI) {
 				const below = lines.length - (s + view);
 				return {
 					out: [
-						above > 0 ? theme.fg("dim", `  ↑ ${above} more`) : "",
+						above > 0 ? theme.fg('dim', `  ↑ ${above} more`) : '',
 						...visible,
-						below > 0 ? theme.fg("dim", `  ↓ ${below} more`) : "",
+						below > 0 ? theme.fg('dim', `  ↓ ${below} more`) : '',
 					],
 					scroll: s,
 				};
@@ -231,14 +262,19 @@ export default function (pi: ExtensionAPI) {
 					let content: string[];
 					let title: string;
 					let hints: string;
-					if (mode === "list") {
+					if (mode === 'list') {
 						const rows = buildListRows(width);
 						const cursorRow = rows.findIndex((r) => r.itemIndex === cursor);
-						const v = viewport(rows.map((r) => r.text), listScroll, maxView, cursorRow);
+						const v = viewport(
+							rows.map((r) => r.text),
+							listScroll,
+							maxView,
+							cursorRow,
+						);
 						content = v.out;
 						listScroll = v.scroll;
-						title = "Prompt snippets";
-						hints = "↑↓ navigate • Space toggle • Tab preview • Enter apply • Esc cancel";
+						title = 'Prompt snippets';
+						hints = '↑↓ navigate • Space toggle • Tab preview • Enter apply • Esc cancel';
 					} else {
 						const snippet = items[cursor];
 						const rows = buildPreviewRows(snippet, width);
@@ -246,22 +282,22 @@ export default function (pi: ExtensionAPI) {
 						content = v.out;
 						previewScroll = v.scroll;
 						title = `Preview: ${snippet.name}`;
-						hints = "↑↓ scroll • Tab/Esc back";
+						hints = '↑↓ scroll • Tab/Esc back';
 					}
 
 					return [
-						theme.fg("accent", "─".repeat(width)),
-						truncateToWidth(` ${theme.fg("accent", theme.bold(title))}`, width),
-						"",
+						theme.fg('accent', '─'.repeat(width)),
+						truncateToWidth(` ${theme.fg('accent', theme.bold(title))}`, width),
+						'',
 						...content,
-						"",
-						truncateToWidth(theme.fg("dim", ` ${hints}`), width),
-						theme.fg("accent", "─".repeat(width)),
+						'',
+						truncateToWidth(theme.fg('dim', ` ${hints}`), width),
+						theme.fg('accent', '─'.repeat(width)),
 					];
 				},
 				invalidate() {},
 				handleInput(data: string) {
-					if (mode === "list") {
+					if (mode === 'list') {
 						if (matchesKey(data, Key.up)) {
 							cursor = (cursor - 1 + items.length) % items.length;
 							tui.requestRender();
@@ -274,7 +310,7 @@ export default function (pi: ExtensionAPI) {
 							else working.add(id);
 							tui.requestRender();
 						} else if (matchesKey(data, Key.tab)) {
-							mode = "preview";
+							mode = 'preview';
 							previewScroll = 0;
 							tui.requestRender();
 						} else if (matchesKey(data, Key.enter)) {
@@ -290,7 +326,7 @@ export default function (pi: ExtensionAPI) {
 							previewScroll++;
 							tui.requestRender();
 						} else if (matchesKey(data, Key.tab) || matchesKey(data, Key.escape)) {
-							mode = "list";
+							mode = 'list';
 							tui.requestRender();
 						}
 					}
@@ -304,50 +340,54 @@ export default function (pi: ExtensionAPI) {
 		updateWidget(ctx);
 	}
 
-	pi.on("session_start", (_event, ctx) => {
+	pi.on('session_start', (_event, ctx) => {
 		enabled = new Set();
-		source = resolveSnippetSource({ configPath: join(getAgentDir(), CONFIG_FILENAME), bundledDir: bundledSnippetsDir });
+		source = resolveSnippetSource({
+			configPath: join(getAgentDir(), CONFIG_FILENAME),
+			bundledDir: bundledSnippetsDir,
+		});
 		const loaded = readSnippets();
 		if (loaded.ok) {
 			snippets = loaded.snippets;
 			// Only the bundled directory is ever created; a configured one must already exist.
-			if (source.kind === "bundled" && !existsSync(loaded.dir)) mkdirSync(loaded.dir, { recursive: true });
+			if (source.kind === 'bundled' && !existsSync(loaded.dir))
+				mkdirSync(loaded.dir, { recursive: true });
 		} else {
 			snippets = [];
-			ctx.ui.notify(loaded.error, "error");
+			ctx.ui.notify(loaded.error, 'error');
 		}
 		updateWidget(ctx);
 	});
 
-	pi.on("input", async (event, ctx) => {
+	pi.on('input', async (event, ctx) => {
 		if (enabled.size === 0) return; // continue unchanged
 
 		const loaded = readSnippets();
 		snippets = loaded.ok ? loaded.snippets : [];
-		if (!loaded.ok) ctx.ui.notify(`${loaded.error}; message sent without snippets`, "error");
+		if (!loaded.ok) ctx.ui.notify(`${loaded.error}; message sent without snippets`, 'error');
 		const active = snippets.filter((s) => enabled.has(s.id));
 		enabled = new Set();
 		updateWidget(ctx);
 
 		if (active.length === 0) return; // all toggled snippets vanished from disk
 
-		const prependBodies = active.filter((s) => s.placement === "prepend").map((s) => s.body);
-		const appendBodies = active.filter((s) => s.placement === "append").map((s) => s.body);
+		const prependBodies = active.filter((s) => s.placement === 'prepend').map((s) => s.body);
+		const appendBodies = active.filter((s) => s.placement === 'append').map((s) => s.body);
 		return {
-			action: "transform",
-			text: [...prependBodies, event.text, ...appendBodies].join("\n\n"),
+			action: 'transform',
+			text: [...prependBodies, event.text, ...appendBodies].join('\n\n'),
 		};
 	});
 
-	pi.registerShortcut("alt+s", {
-		description: "Toggle prompt snippets",
+	pi.registerShortcut('alt+s', {
+		description: 'Toggle prompt snippets',
 		handler: async (ctx) => {
 			await openMenu(ctx);
 		},
 	});
 
-	pi.registerCommand("snippets", {
-		description: "Open the prompt snippet toggle menu",
+	pi.registerCommand('snippets', {
+		description: 'Open the prompt snippet toggle menu',
 		handler: async (_args, ctx) => {
 			await openMenu(ctx);
 		},

@@ -1,17 +1,17 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import extension from "../index.ts";
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
+import extension from '../index.ts';
 
 const tempDirs: string[] = [];
-process.on("exit", () => {
+process.on('exit', () => {
 	for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true });
 });
 
 /** Fresh temporary directory, removed when the test process exits. */
 export function makeTempDir(): string {
-	const dir = mkdtempSync(join(tmpdir(), "pi-prompt-snippets-test-"));
+	const dir = mkdtempSync(join(tmpdir(), 'pi-prompt-snippets-test-'));
 	tempDirs.push(dir);
 	return dir;
 }
@@ -20,12 +20,12 @@ export function makeTempDir(): string {
 process.env.PI_CODING_AGENT_DIR = makeTempDir();
 
 export const KEYS = {
-	up: "\x1b[A",
-	down: "\x1b[B",
-	space: " ",
-	tab: "\t",
-	enter: "\r",
-	escape: "\x1b",
+	up: '\x1b[A',
+	down: '\x1b[B',
+	space: ' ',
+	tab: '\t',
+	enter: '\r',
+	escape: '\x1b',
 } as const;
 
 export type KeyName = keyof typeof KEYS;
@@ -91,7 +91,9 @@ const plainTheme: FakeTheme = {
 	bold: (text) => text,
 };
 
-export function createHarness(options: { mode?: string; rows?: number; agentDir?: string } = {}): Harness {
+export function createHarness(
+	options: { mode?: string; rows?: number; agentDir?: string } = {},
+): Harness {
 	const agentDir = options.agentDir ?? makeTempDir();
 	const handlers = new Map<string, Handler>();
 	const commands = new Map<string, { description: string; handler: CommandHandler }>();
@@ -103,7 +105,7 @@ export function createHarness(options: { mode?: string; rows?: number; agentDir?
 
 	const ctx: FakeContext = {
 		hasUI: true,
-		mode: options.mode ?? "tui",
+		mode: options.mode ?? 'tui',
 		ui: {
 			theme: plainTheme,
 			setWidget: (_id, lines) => {
@@ -114,7 +116,7 @@ export function createHarness(options: { mode?: string; rows?: number; agentDir?
 			},
 			custom: async (factory) => {
 				const session = pending.shift();
-				if (!session) throw new Error("Menu opened without queued key presses");
+				if (!session) throw new Error('Menu opened without queued key presses');
 				menus.push(session);
 
 				let result: boolean | undefined;
@@ -141,7 +143,10 @@ export function createHarness(options: { mode?: string; rows?: number; agentDir?
 		registerCommand: (name: string, command: { description: string; handler: CommandHandler }) => {
 			commands.set(name, command);
 		},
-		registerShortcut: (key: string, shortcut: { description: string; handler: ShortcutHandler }) => {
+		registerShortcut: (
+			key: string,
+			shortcut: { description: string; handler: ShortcutHandler },
+		) => {
 			shortcuts.set(key, shortcut);
 		},
 	};
@@ -172,15 +177,15 @@ export function createHarness(options: { mode?: string; rows?: number; agentDir?
 		queueMenu,
 		sessionStart: async () => {
 			process.env.PI_CODING_AGENT_DIR = agentDir;
-			await handler("session_start")({ type: "session_start" }, ctx);
+			await handler('session_start')({ type: 'session_start' }, ctx);
 		},
 		openMenu: async (keys) => {
 			const session = queueMenu(keys);
-			const command = commands.get("snippets");
-			if (!command) throw new Error("/snippets command not registered");
-			await command.handler("", ctx);
+			const command = commands.get('snippets');
+			if (!command) throw new Error('/snippets command not registered');
+			await command.handler('', ctx);
 			return session;
 		},
-		send: async (text) => handler("input")({ type: "input", text, source: "interactive" }, ctx),
+		send: async (text) => handler('input')({ type: 'input', text, source: 'interactive' }, ctx),
 	};
 }
