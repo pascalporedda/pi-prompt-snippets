@@ -35,7 +35,7 @@
 	"scripts": {
 		"typecheck": "tsc --noEmit",
 		"test": "node --test test/*.test.ts",
-		"check": "npm run typecheck && npm test"
+		"check": "pnpm run typecheck && pnpm test"
 	},
 	"engines": {
 		"node": ">=22.18"
@@ -49,5 +49,6 @@
 		"@earendil-works/pi-tui": "0.99.1",
 		"@types/node": "24.19.0",
 		"typescript": "7.0.2"
-	}
+	},
+	"packageManager": "pnpm@12.31.0"
 }

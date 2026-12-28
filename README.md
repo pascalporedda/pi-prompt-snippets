@@ -136,8 +136,8 @@ pi install ./pi-prompt-snippets
 Requires Node.js 22.18 or newer, which runs TypeScript directly.
 
 ```bash
-npm install
-npm run check   # tsc --noEmit + node --test
+pnpm install
+pnpm run check   # tsc --noEmit + node --test
 pi -e .         # load this checkout for one session
 ```
 
