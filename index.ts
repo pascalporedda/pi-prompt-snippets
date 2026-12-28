@@ -53,12 +53,12 @@ function parseSnippet(filename: string, raw: string): Snippet | null {
 	if (!match) return null;
 
 	const meta: Record<string, string> = {};
-	for (const line of match[1].split(/\r?\n/)) {
+	for (const line of match[1]!.split(/\r?\n/)) {
 		const kv = line.match(/^([A-Za-z][\w-]*)\s*:\s*(.*)$/);
-		if (kv) meta[kv[1].toLowerCase()] = kv[2].trim().replace(/^["']|["']$/g, '');
+		if (kv) meta[kv[1]!.toLowerCase()] = kv[2]!.trim().replace(/^["']|["']$/g, '');
 	}
 
-	const body = match[2].trim();
+	const body = match[2]!.trim();
 	if (!body) return null;
 
 	const parsedOrder = Number.parseInt(meta.order ?? '', 10);
@@ -163,6 +163,11 @@ export default function (pi: ExtensionAPI) {
 			const prepends = snippets.filter((s) => s.placement === 'prepend');
 			const appends = snippets.filter((s) => s.placement === 'append');
 			const items = [...prepends, ...appends];
+			const itemAt = (index: number): Snippet => {
+				const item = items[index];
+				if (!item) throw new Error(`No snippet at menu index ${index}`);
+				return item;
+			};
 
 			let mode: 'list' | 'preview' = 'list';
 			let cursor = 0;
@@ -276,7 +281,7 @@ export default function (pi: ExtensionAPI) {
 						title = 'Prompt snippets';
 						hints = '↑↓ navigate • Space toggle • Tab preview • Enter apply • Esc cancel';
 					} else {
-						const snippet = items[cursor];
+						const snippet = itemAt(cursor);
 						const rows = buildPreviewRows(snippet, width);
 						const v = viewport(rows, previewScroll, maxView);
 						content = v.out;
@@ -305,7 +310,7 @@ export default function (pi: ExtensionAPI) {
 							cursor = (cursor + 1) % items.length;
 							tui.requestRender();
 						} else if (matchesKey(data, Key.space)) {
-							const id = items[cursor].id;
+							const id = itemAt(cursor).id;
 							if (working.has(id)) working.delete(id);
 							else working.add(id);
 							tui.requestRender();

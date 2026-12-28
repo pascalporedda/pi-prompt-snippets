@@ -33,6 +33,8 @@ export type KeyName = keyof typeof KEYS;
 type Handler = (event: unknown, ctx: FakeContext) => unknown;
 type CommandHandler = (args: string, ctx: FakeContext) => Promise<void>;
 type ShortcutHandler = (ctx: FakeContext) => Promise<void>;
+type RegisteredCommand = { description: string; handler: CommandHandler };
+type RegisteredShortcut = { description: string; handler: ShortcutHandler };
 
 interface MenuComponent {
 	render(width: number): string[];
@@ -71,8 +73,8 @@ export interface MenuSession {
 
 export interface Harness {
 	handlers: Map<string, Handler>;
-	commands: Map<string, { description: string; handler: CommandHandler }>;
-	shortcuts: Map<string, { description: string; handler: ShortcutHandler }>;
+	commands: Map<string, RegisteredCommand>;
+	shortcuts: Map<string, RegisteredShortcut>;
 	widgets: (string[] | undefined)[];
 	notifications: { message: string; level: string }[];
 	menus: MenuSession[];
@@ -96,8 +98,8 @@ export function createHarness(
 ): Harness {
 	const agentDir = options.agentDir ?? makeTempDir();
 	const handlers = new Map<string, Handler>();
-	const commands = new Map<string, { description: string; handler: CommandHandler }>();
-	const shortcuts = new Map<string, { description: string; handler: ShortcutHandler }>();
+	const commands = new Map<string, RegisteredCommand>();
+	const shortcuts = new Map<string, RegisteredShortcut>();
 	const widgets: (string[] | undefined)[] = [];
 	const notifications: { message: string; level: string }[] = [];
 	const menus: MenuSession[] = [];
@@ -136,22 +138,19 @@ export function createHarness(
 	};
 
 	// Only the registration surface used by the extension is implemented.
-	const pi = {
-		on: (event: string, handler: Handler) => {
-			handlers.set(event, handler);
+	const pi: Pick<ExtensionAPI, 'on' | 'registerCommand' | 'registerShortcut'> = {
+		on: (event: string, handler: unknown) => {
+			handlers.set(event, handler as Handler);
+			return () => {};
 		},
-		registerCommand: (name: string, command: { description: string; handler: CommandHandler }) => {
-			commands.set(name, command);
+		registerCommand: (name: string, command: unknown) => {
+			commands.set(name, command as RegisteredCommand);
 		},
-		registerShortcut: (
-			key: string,
-			shortcut: { description: string; handler: ShortcutHandler },
-		) => {
-			shortcuts.set(key, shortcut);
+		registerShortcut: (key: string, shortcut: unknown) => {
+			shortcuts.set(key, shortcut as RegisteredShortcut);
 		},
 	};
-	// The fake implements a narrow subset of ExtensionAPI; the cast is limited to this test harness.
-	extension(pi as unknown as ExtensionAPI);
+	extension(pi as ExtensionAPI);
 
 	const queueMenu = (keys: KeyName[]): MenuSession => {
 		const session: MenuSession = { keys, frames: [] };
