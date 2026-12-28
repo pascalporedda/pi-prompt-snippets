@@ -1,17 +1,17 @@
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import extension from "../index.ts";
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
+import extension from '../index.ts';
 
 const tempDirs: string[] = [];
-process.on("exit", () => {
+process.on('exit', () => {
 	for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true });
 });
 
 /** Fresh temporary directory, removed when the test process exits. */
 export function makeTempDir(): string {
-	const dir = mkdtempSync(join(tmpdir(), "pi-prompt-snippets-test-"));
+	const dir = mkdtempSync(join(tmpdir(), 'pi-prompt-snippets-test-'));
 	tempDirs.push(dir);
 	return dir;
 }
@@ -20,12 +20,12 @@ export function makeTempDir(): string {
 process.env.PI_CODING_AGENT_DIR = makeTempDir();
 
 export const KEYS = {
-	up: "\x1b[A",
-	down: "\x1b[B",
-	space: " ",
-	tab: "\t",
-	enter: "\r",
-	escape: "\x1b",
+	up: '\x1b[A',
+	down: '\x1b[B',
+	space: ' ',
+	tab: '\t',
+	enter: '\r',
+	escape: '\x1b',
 } as const;
 
 export type KeyName = keyof typeof KEYS;
@@ -33,6 +33,8 @@ export type KeyName = keyof typeof KEYS;
 type Handler = (event: unknown, ctx: FakeContext) => unknown;
 type CommandHandler = (args: string, ctx: FakeContext) => Promise<void>;
 type ShortcutHandler = (ctx: FakeContext) => Promise<void>;
+type RegisteredCommand = { description: string; handler: CommandHandler };
+type RegisteredShortcut = { description: string; handler: ShortcutHandler };
 
 interface MenuComponent {
 	render(width: number): string[];
@@ -71,8 +73,8 @@ export interface MenuSession {
 
 export interface Harness {
 	handlers: Map<string, Handler>;
-	commands: Map<string, { description: string; handler: CommandHandler }>;
-	shortcuts: Map<string, { description: string; handler: ShortcutHandler }>;
+	commands: Map<string, RegisteredCommand>;
+	shortcuts: Map<string, RegisteredShortcut>;
 	widgets: (string[] | undefined)[];
 	notifications: { message: string; level: string }[];
 	menus: MenuSession[];
@@ -91,11 +93,13 @@ const plainTheme: FakeTheme = {
 	bold: (text) => text,
 };
 
-export function createHarness(options: { mode?: string; rows?: number; agentDir?: string } = {}): Harness {
+export function createHarness(
+	options: { mode?: string; rows?: number; agentDir?: string } = {},
+): Harness {
 	const agentDir = options.agentDir ?? makeTempDir();
 	const handlers = new Map<string, Handler>();
-	const commands = new Map<string, { description: string; handler: CommandHandler }>();
-	const shortcuts = new Map<string, { description: string; handler: ShortcutHandler }>();
+	const commands = new Map<string, RegisteredCommand>();
+	const shortcuts = new Map<string, RegisteredShortcut>();
 	const widgets: (string[] | undefined)[] = [];
 	const notifications: { message: string; level: string }[] = [];
 	const menus: MenuSession[] = [];
@@ -103,7 +107,7 @@ export function createHarness(options: { mode?: string; rows?: number; agentDir?
 
 	const ctx: FakeContext = {
 		hasUI: true,
-		mode: options.mode ?? "tui",
+		mode: options.mode ?? 'tui',
 		ui: {
 			theme: plainTheme,
 			setWidget: (_id, lines) => {
@@ -114,7 +118,7 @@ export function createHarness(options: { mode?: string; rows?: number; agentDir?
 			},
 			custom: async (factory) => {
 				const session = pending.shift();
-				if (!session) throw new Error("Menu opened without queued key presses");
+				if (!session) throw new Error('Menu opened without queued key presses');
 				menus.push(session);
 
 				let result: boolean | undefined;
@@ -134,19 +138,19 @@ export function createHarness(options: { mode?: string; rows?: number; agentDir?
 	};
 
 	// Only the registration surface used by the extension is implemented.
-	const pi = {
-		on: (event: string, handler: Handler) => {
-			handlers.set(event, handler);
+	const pi: Pick<ExtensionAPI, 'on' | 'registerCommand' | 'registerShortcut'> = {
+		on: (event: string, handler: unknown) => {
+			handlers.set(event, handler as Handler);
+			return () => {};
 		},
-		registerCommand: (name: string, command: { description: string; handler: CommandHandler }) => {
-			commands.set(name, command);
+		registerCommand: (name: string, command: unknown) => {
+			commands.set(name, command as RegisteredCommand);
 		},
-		registerShortcut: (key: string, shortcut: { description: string; handler: ShortcutHandler }) => {
-			shortcuts.set(key, shortcut);
+		registerShortcut: (key: string, shortcut: unknown) => {
+			shortcuts.set(key, shortcut as RegisteredShortcut);
 		},
 	};
-	// The fake implements a narrow subset of ExtensionAPI; the cast is limited to this test harness.
-	extension(pi as unknown as ExtensionAPI);
+	extension(pi as ExtensionAPI);
 
 	const queueMenu = (keys: KeyName[]): MenuSession => {
 		const session: MenuSession = { keys, frames: [] };
@@ -172,15 +176,15 @@ export function createHarness(options: { mode?: string; rows?: number; agentDir?
 		queueMenu,
 		sessionStart: async () => {
 			process.env.PI_CODING_AGENT_DIR = agentDir;
-			await handler("session_start")({ type: "session_start" }, ctx);
+			await handler('session_start')({ type: 'session_start' }, ctx);
 		},
 		openMenu: async (keys) => {
 			const session = queueMenu(keys);
-			const command = commands.get("snippets");
-			if (!command) throw new Error("/snippets command not registered");
-			await command.handler("", ctx);
+			const command = commands.get('snippets');
+			if (!command) throw new Error('/snippets command not registered');
+			await command.handler('', ctx);
 			return session;
 		},
-		send: async (text) => handler("input")({ type: "input", text, source: "interactive" }, ctx),
+		send: async (text) => handler('input')({ type: 'input', text, source: 'interactive' }, ctx),
 	};
 }

@@ -46,15 +46,15 @@ remove that copy first. Otherwise `/snippets` and `alt+s` get registered twice.
 
 ## Bundled snippets
 
-| Snippet | Placement | Purpose |
-|---|---|---|
-| Session kickoff | prepend | Get familiar with the project and report back before starting work |
-| Orchestrator mode | prepend | Hand mechanical work to subagents and stay high-level |
-| Ask questions | append | Ask questions until there is a shared understanding |
-| Verify, don't assume | append | Check critical facts instead of guessing |
-| Delegate exploration | append | Keep context lean by having subagents explore |
-| Diagnose, don't fix | append | Investigate without changing code, then report findings and a proposed fix |
-| Break it | append | Prefer breaking changes over legacy compatibility code |
+| Snippet              | Placement | Purpose                                                                    |
+| -------------------- | --------- | -------------------------------------------------------------------------- |
+| Session kickoff      | prepend   | Get familiar with the project and report back before starting work         |
+| Orchestrator mode    | prepend   | Hand mechanical work to subagents and stay high-level                      |
+| Ask questions        | append    | Ask questions until there is a shared understanding                        |
+| Verify, don't assume | append    | Check critical facts instead of guessing                                   |
+| Delegate exploration | append    | Keep context lean by having subagents explore                              |
+| Diagnose, don't fix  | append    | Investigate without changing code, then report findings and a proposed fix |
+| Break it             | append    | Prefer breaking changes over legacy compatibility code                     |
 
 ## Snippet files
 
@@ -69,15 +69,16 @@ description: Keep answers short and to the point
 placement: prepend
 order: 10
 ---
+
 Keep your response concise. Skip preamble and unnecessary explanation.
 ```
 
-| Field | Required | Notes |
-|---|---|---|
-| `name` | no | Display name. Defaults to the filename without `.md` |
-| `description` | no | Shown next to the name in the toggle menu |
-| `placement` | no | `prepend` or `append` (default: `append`) |
-| `order` | no | Number that sorts snippets within their group, both in the menu and in the sent text (default: `9999`, ties sorted by name) |
+| Field         | Required | Notes                                                                                                                       |
+| ------------- | -------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `name`        | no       | Display name. Defaults to the filename without `.md`                                                                        |
+| `description` | no       | Shown next to the name in the toggle menu                                                                                   |
+| `placement`   | no       | `prepend` or `append` (default: `append`)                                                                                   |
+| `order`       | no       | Number that sorts snippets within their group, both in the menu and in the sent text (default: `9999`, ties sorted by name) |
 
 Files without a frontmatter block or with an empty body are skipped. Pi
 re-reads the files every time you open the menu and every time you send a
@@ -92,7 +93,7 @@ directory. That is `~/.pi/agent/prompt-snippets.json` by default, or
 
 ```json
 {
-  "snippetsDir": "~/pi-snippets"
+	"snippetsDir": "~/pi-snippets"
 }
 ```
 
@@ -133,11 +134,13 @@ pi install ./pi-prompt-snippets
 
 ## Development
 
-Requires Node.js 22.18 or newer, which runs TypeScript directly.
+This repo uses [Vite+](https://viteplus.dev) (`vp`) with pnpm. The Node.js
+version (26) is pinned in `.node-version`.
 
 ```bash
-npm install
-npm run check   # tsc --noEmit + node --test
+vp install
+vp check        # format, lint and type checks
+vp test run     # tests
 pi -e .         # load this checkout for one session
 ```
 
