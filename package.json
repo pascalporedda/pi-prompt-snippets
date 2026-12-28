@@ -2,28 +2,22 @@
 	"name": "pi-prompt-snippets",
 	"version": "0.1.0",
 	"description": "Pi extension for toggling single-purpose prompt snippets that are prepended or appended to your next message",
-	"type": "module",
+	"keywords": [
+		"pi",
+		"pi-extension",
+		"pi-package",
+		"prompt",
+		"snippets"
+	],
+	"homepage": "https://github.com/pascalporedda/pi-prompt-snippets#readme",
+	"bugs": {
+		"url": "https://github.com/pascalporedda/pi-prompt-snippets/issues"
+	},
 	"license": "MIT",
 	"author": "Pascal Poredda",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/pascalporedda/pi-prompt-snippets.git"
-	},
-	"homepage": "https://github.com/pascalporedda/pi-prompt-snippets#readme",
-	"bugs": {
-		"url": "https://github.com/pascalporedda/pi-prompt-snippets/issues"
-	},
-	"keywords": [
-		"pi-package",
-		"pi",
-		"pi-extension",
-		"prompt",
-		"snippets"
-	],
-	"pi": {
-		"extensions": [
-			"./index.ts"
-		]
 	},
 	"files": [
 		"index.ts",
@@ -32,23 +26,31 @@
 		"README.md",
 		"LICENSE"
 	],
+	"type": "module",
 	"scripts": {
-		"typecheck": "tsc --noEmit",
-		"test": "node --test test/*.test.ts",
-		"check": "pnpm run typecheck && pnpm test"
+		"check": "vp check",
+		"format": "vp fmt",
+		"format:check": "vp fmt --check",
+		"lint": "vp lint .",
+		"lint:fix": "vp check --fix",
+		"typecheck": "vp exec tsc --noEmit",
+		"test": "vp test run"
 	},
-	"engines": {
-		"node": ">=22.18"
+	"devDependencies": {
+		"@earendil-works/pi-coding-agent": "1.12.0",
+		"@earendil-works/pi-tui": "1.12.0",
+		"@types/node": "^26.6.12",
+		"typescript": "^7.1.2",
+		"vite-plus": "1.11.0"
 	},
 	"peerDependencies": {
 		"@earendil-works/pi-coding-agent": "*",
 		"@earendil-works/pi-tui": "*"
 	},
-	"devDependencies": {
-		"@earendil-works/pi-coding-agent": "0.99.1",
-		"@earendil-works/pi-tui": "0.99.1",
-		"@types/node": "24.19.0",
-		"typescript": "7.0.2"
-	},
-	"packageManager": "pnpm@12.31.0"
+	"packageManager": "pnpm@12.31.0",
+	"pi": {
+		"extensions": [
+			"./index.ts"
+		]
+	}
 }

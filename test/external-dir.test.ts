@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, it } from "node:test";
+import { describe, it } from "vite-plus/test";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { CONFIG_FILENAME } from "../config.ts";
 import { createHarness, type Harness, makeTempDir } from "./helpers.ts";

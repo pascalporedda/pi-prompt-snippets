@@ -133,11 +133,13 @@ pi install ./pi-prompt-snippets
 
 ## Development
 
-Requires Node.js 22.18 or newer, which runs TypeScript directly.
+This repo uses [Vite+](https://viteplus.dev) (`vp`) with pnpm. The Node.js
+version (26) is pinned in `.node-version`.
 
 ```bash
-pnpm install
-pnpm run check   # tsc --noEmit + node --test
+vp install
+vp check        # format, lint and type checks
+vp test run     # tests
 pi -e .         # load this checkout for one session
 ```
 

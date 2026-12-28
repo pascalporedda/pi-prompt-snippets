@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, it } from "node:test";
+import { describe, it } from "vite-plus/test";
 import { CONFIG_FILENAME, checkSnippetSource, resolveSnippetSource, type SnippetSource } from "../config.ts";
 import { makeTempDir } from "./helpers.ts";
 
